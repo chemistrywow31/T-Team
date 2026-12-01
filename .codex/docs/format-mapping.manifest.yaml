@@ -1,0 +1,700 @@
+{
+  "schema_version": 1,
+  "team": "T-Team",
+  "updated": "2026-10-22",
+  "canonical_authority": {
+    "platform": "codex",
+    "entry": "AGENTS.md",
+    "roots": [
+      "AGENTS.md",
+      ".codex/t-team/",
+      ".agents/skills/boss/SKILL.md"
+    ],
+    "behavior_version": "3.0",
+    "user_confirmation": "2026-10-22; current Codex v3.0 selected for Claude Code and Grok"
+  },
+  "surfaces": {
+    "codex": {
+      "state": "native-retained",
+      "entry": "AGENTS.md",
+      "agents_root": ".codex/agents/",
+      "agent_count": 10,
+      "coordinator": "main-session-only",
+      "model_routing": ".codex/t-team/model-routing.json",
+      "readiness": {
+        "standalone_schema": "DOCUMENTED_SUPPORTED; all ten retained definitions passed required-field checks",
+        "official_source": "https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents",
+        "project_config_load": "PASS",
+        "project_config_evidence": "/Users/wow/wrk/sp/A-Team/.worklog/202610/grok-fleet-compatibility/phase-4-review/native-preflight-t-ctbc-t-codex-config-read.json",
+        "project_config_observation": "Codex 0.163.0 strict app-server initialize/config-read, project layer and expected root/fallback/cap, exit 0, empty stderr",
+        "explicit_per_role_registry": "absent; not required by documented standalone layout and not a live roster result",
+        "live_role_activation": "UNVERIFIED",
+        "live_child_dispatch": "UNVERIFIED"
+      }
+    },
+    "claude": {
+      "state": "native-derived",
+      "entry": "CLAUDE.md",
+      "agents_root": ".claude/agents/",
+      "agent_count": 10,
+      "coordinator": "main-session-only",
+      "native_metadata": "preserve existing model/effort/tools/skills and invocation controls"
+    },
+    "grok": {
+      "state": "native-derived",
+      "entry": "AGENTS.md",
+      "bridge": ".grok/runtime.md",
+      "agents_root": ".grok/agents/",
+      "agent_count": 9,
+      "coordinator": "main-session-only",
+      "maximum_child_depth": 1,
+      "model": "inherit-parent; no adapter pins",
+      "live_dispatch": "UNVERIFIED"
+    }
+  },
+  "mappings": [
+    {
+      "source": "AGENTS.md",
+      "targets": [
+        "CLAUDE.md",
+        "README.md"
+      ],
+      "kind": "shared-entry-and-usage"
+    },
+    {
+      "source": ".codex/t-team/runtime-compatibility.md",
+      "targets": [
+        ".claude/t-team-runtime.md",
+        ".grok/runtime.md",
+        "docs/RUNTIME-SETUP.md"
+      ],
+      "kind": "native-runtime-adaptation"
+    },
+    {
+      "source": ".codex/t-team/agents/solution-coordinator.md",
+      "targets": [
+        ".codex/agents/solution-coordinator.toml",
+        ".claude/agents/solution-coordinator.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/requirements-analyst.md",
+      "targets": [
+        ".codex/agents/requirements-analyst.toml",
+        ".claude/agents/discovery/requirements-analyst.md",
+        ".grok/agents/requirements-analyst.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/solution-analyst.md",
+      "targets": [
+        ".codex/agents/solution-analyst.toml",
+        ".claude/agents/analysis/solution-analyst.md",
+        ".grok/agents/solution-analyst.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/solution-advocate.md",
+      "targets": [
+        ".codex/agents/solution-advocate.toml",
+        ".claude/agents/analysis/solution-advocate.md",
+        ".grok/agents/solution-advocate.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/solution-skeptic.md",
+      "targets": [
+        ".codex/agents/solution-skeptic.toml",
+        ".claude/agents/analysis/solution-skeptic.md",
+        ".grok/agents/solution-skeptic.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/ux-designer.md",
+      "targets": [
+        ".codex/agents/ux-designer.toml",
+        ".claude/agents/design/ux-designer.md",
+        ".grok/agents/ux-designer.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/spec-writer.md",
+      "targets": [
+        ".codex/agents/spec-writer.toml",
+        ".claude/agents/generation/spec-writer.md",
+        ".grok/agents/spec-writer.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/spec-reviewer.md",
+      "targets": [
+        ".codex/agents/spec-reviewer.toml",
+        ".claude/agents/review/spec-reviewer.md",
+        ".grok/agents/spec-reviewer.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/code-reviewer.md",
+      "targets": [
+        ".codex/agents/code-reviewer.toml",
+        ".claude/agents/review/code-reviewer.md",
+        ".grok/agents/code-reviewer.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/agents/process-reviewer.md",
+      "targets": [
+        ".codex/agents/process-reviewer.toml",
+        ".claude/agents/review/process-reviewer.md",
+        ".grok/agents/process-reviewer.md"
+      ],
+      "kind": "role-bootstrap"
+    },
+    {
+      "source": ".codex/t-team/rules/context-management.md",
+      "targets": [
+        ".claude/rules/context-management.md"
+      ],
+      "kind": "shared-rule-adapter"
+    },
+    {
+      "source": ".codex/t-team/rules/evidence-standards.md",
+      "targets": [
+        ".claude/rules/evidence-standards.md"
+      ],
+      "kind": "shared-rule-adapter"
+    },
+    {
+      "source": ".codex/t-team/rules/interactive-discussion.md",
+      "targets": [
+        ".claude/rules/interactive-discussion.md"
+      ],
+      "kind": "shared-rule-adapter"
+    },
+    {
+      "source": ".codex/t-team/rules/pragmatism.md",
+      "targets": [
+        ".claude/rules/pragmatism.md"
+      ],
+      "kind": "shared-rule-adapter"
+    },
+    {
+      "source": ".codex/t-team/rules/worklog.md",
+      "targets": [
+        ".claude/rules/worklog.md"
+      ],
+      "kind": "shared-rule-adapter"
+    },
+    {
+      "source": ".codex/t-team/skills/adr-c4-authoring/SKILL.md",
+      "targets": [
+        ".claude/skills/adr-c4-authoring/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/adversarial-debate/SKILL.md",
+      "targets": [
+        ".claude/skills/adversarial-debate/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/failure-mode-analysis/SKILL.md",
+      "targets": [
+        ".claude/skills/failure-mode-analysis/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/multi-dimensional-analysis/SKILL.md",
+      "targets": [
+        ".claude/skills/multi-dimensional-analysis/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/reasoning-methodology/SKILL.md",
+      "targets": [
+        ".claude/skills/reasoning-methodology/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/source-registry-management/SKILL.md",
+      "targets": [
+        ".claude/skills/source-registry-management/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/technology-comparison/SKILL.md",
+      "targets": [
+        ".claude/skills/technology-comparison/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".codex/t-team/skills/ux-flow-design/SKILL.md",
+      "targets": [
+        ".claude/skills/ux-flow-design/SKILL.md"
+      ],
+      "kind": "on-demand-methodology"
+    },
+    {
+      "source": ".agents/skills/boss/SKILL.md",
+      "targets": [
+        ".claude/skills/boss/SKILL.md"
+      ],
+      "kind": "main-session-entry"
+    }
+  ],
+  "shared_on_demand_rules": [
+    ".codex/t-team/rules/anti-sycophancy.md",
+    ".codex/t-team/rules/coordinator-mandate.md"
+  ],
+  "native_only": {
+    "codex": [
+      ".codex/config.toml",
+      ".codex/t-team/model-routing.json",
+      ".codex/t-team/rules/model-routing.md",
+      ".codex/t-team/scripts/route.py",
+      ".codex/t-team/scripts/validate.py",
+      ".codex/t-team/scripts/validate-codex.sh",
+      ".codex/t-team/tests/test_runtime.py",
+      ".codex/agents/solution-coordinator.toml",
+      ".codex/agents/requirements-analyst.toml",
+      ".codex/agents/solution-analyst.toml",
+      ".codex/agents/solution-advocate.toml",
+      ".codex/agents/solution-skeptic.toml",
+      ".codex/agents/ux-designer.toml",
+      ".codex/agents/spec-writer.toml",
+      ".codex/agents/spec-reviewer.toml",
+      ".codex/agents/code-reviewer.toml",
+      ".codex/agents/process-reviewer.toml"
+    ],
+    "claude": [
+      ".claude/settings.json"
+    ],
+    "grok": [
+      ".grok/runtime.md",
+      ".grok/agents/requirements-analyst.md",
+      ".grok/agents/solution-analyst.md",
+      ".grok/agents/solution-advocate.md",
+      ".grok/agents/solution-skeptic.md",
+      ".grok/agents/ux-designer.md",
+      ".grok/agents/spec-writer.md",
+      ".grok/agents/spec-reviewer.md",
+      ".grok/agents/code-reviewer.md",
+      ".grok/agents/process-reviewer.md"
+    ]
+  },
+  "mapping_metadata": [
+    ".codex/docs/format-mapping.manifest.yaml",
+    ".codex/docs/format-mapping.md"
+  ],
+  "owned_paths": [
+    ".claude/agents/analysis/solution-advocate.md",
+    ".claude/agents/analysis/solution-analyst.md",
+    ".claude/agents/analysis/solution-skeptic.md",
+    ".claude/agents/design/ux-designer.md",
+    ".claude/agents/discovery/requirements-analyst.md",
+    ".claude/agents/generation/spec-writer.md",
+    ".claude/agents/review/code-reviewer.md",
+    ".claude/agents/review/process-reviewer.md",
+    ".claude/agents/review/spec-reviewer.md",
+    ".claude/agents/solution-coordinator.md",
+    ".claude/rules/context-management.md",
+    ".claude/rules/evidence-standards.md",
+    ".claude/rules/interactive-discussion.md",
+    ".claude/rules/pragmatism.md",
+    ".claude/rules/worklog.md",
+    ".claude/skills/adr-c4-authoring/SKILL.md",
+    ".claude/skills/adversarial-debate/SKILL.md",
+    ".claude/skills/boss/SKILL.md",
+    ".claude/skills/failure-mode-analysis/SKILL.md",
+    ".claude/skills/multi-dimensional-analysis/SKILL.md",
+    ".claude/skills/reasoning-methodology/SKILL.md",
+    ".claude/skills/source-registry-management/SKILL.md",
+    ".claude/skills/technology-comparison/SKILL.md",
+    ".claude/skills/ux-flow-design/SKILL.md",
+    ".claude/t-team-runtime.md",
+    ".codex/docs/format-mapping.manifest.yaml",
+    ".codex/docs/format-mapping.md",
+    ".codex/t-team/runtime-compatibility.md",
+    ".grok/agents/code-reviewer.md",
+    ".grok/agents/process-reviewer.md",
+    ".grok/agents/requirements-analyst.md",
+    ".grok/agents/solution-advocate.md",
+    ".grok/agents/solution-analyst.md",
+    ".grok/agents/solution-skeptic.md",
+    ".grok/agents/spec-reviewer.md",
+    ".grok/agents/spec-writer.md",
+    ".grok/agents/ux-designer.md",
+    ".grok/runtime.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "docs/RUNTIME-SETUP.md"
+  ],
+  "preserved_inputs": [
+    {
+      "path": ".claude/settings.json",
+      "sha256": "7675593704715ca0406a7bf369abd46faa04ddd81e6981ff766640bed19eb1dc",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/config.toml",
+      "sha256": "70d1c4d063cac017f9aca19b815a81d49aee7c17945c7eec710bc78607898d62",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/model-routing.json",
+      "sha256": "0ec1bf03c94525aec5d7579c626535640bcc87d85ea9ff3655d48ae5772d22ae",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/spec-reviewer.toml",
+      "sha256": "d1c434f0918a791bd1385429ecfb7a02e2fd131209b7f871371ecd5dbf19141b",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/process-reviewer.toml",
+      "sha256": "992405c44f4fd174180ce268de5a71c49ed009beaf280b1c754f4d098fac1083",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/code-reviewer.toml",
+      "sha256": "fea4e084d938fcb29adef60fdd39b13c95b4a6d88937b4ec955448a1e5d09548",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/ux-designer.toml",
+      "sha256": "fb284e2d83a5ccd0fbcdd6922cf4f6307842f816d82d89cedd3384667efde9bc",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/solution-advocate.toml",
+      "sha256": "19de4e17d9b2182f353532669d49387b2b310ce1da7ee92ded5a3cf1425e93d3",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/solution-analyst.toml",
+      "sha256": "f183e771bae03fcb0dabe47c46c687763e110d875a19c714d28512475e54861e",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/solution-coordinator.toml",
+      "sha256": "a154f8ab38dcb5696f11a6054c48d699d091e69b291edc341c573a6345498ae1",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/spec-writer.toml",
+      "sha256": "3f23c49a2dbfd9930bd0af37f8175fb9edad22850d8eef3cb133aa7e62c89c26",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/requirements-analyst.toml",
+      "sha256": "42f8e374b3160312f3a548f4c8c2bbed3d7cd4f3ac557b422b7af63d0c20d3d2",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/agents/solution-skeptic.toml",
+      "sha256": "7b230ae50ddd0a2eb9fb3819d56965d37dda46cef5a4c5ae517ebc574cf00daf",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/tests/test_runtime.py",
+      "sha256": "6dd5facbbd9f48ca28718195db37c50d2e14dad8617529c7982bb3b92a08e072",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/code-reviewer.md",
+      "sha256": "008fbfcdcfacdc782a002afe31a9ba65cbde47b6dc449b1d52b24922eec9edde",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/solution-advocate.md",
+      "sha256": "05d5810e07a6b4bb7ac42c4dd9c7123524d2f8844d6c56338188d8eb1dcb8c9b",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/requirements-analyst.md",
+      "sha256": "8f7e6035e13201dae18202664e77915120da1c4f09ac1b23a29d8c8aa046ea90",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/solution-analyst.md",
+      "sha256": "ebf95397f6275c3d9734e59a50c2dff3b6c3bd5a945c57af830ae8b559610bbd",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/solution-skeptic.md",
+      "sha256": "e0e096e711e8715bc5896ecaf28ff33a8952185435abd6cc230b33703ff596e5",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/ux-designer.md",
+      "sha256": "d17374e6455fa16d8a47c8116f59de4a356a004f05a8debbf36abfd48ef38249",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/spec-writer.md",
+      "sha256": "6bb38cc169ca7a50f404a5f4bed35d524a6a46a4de70d7a6666b38a02bdea3bf",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/spec-reviewer.md",
+      "sha256": "c68ca7a507ffe9755dffea3fca21121a8805f3cc737f9d1dfb368c4ffcd0f436",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/process-reviewer.md",
+      "sha256": "254326ead59be9c6cdfefe21d17b25c8301a46260f6ecec6245976c47211bd26",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/agents/solution-coordinator.md",
+      "sha256": "bf8333a5568f90db332189d7fe9d372b7d427c603c239cffff462376f12c6dba",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/scripts/validate-codex.sh",
+      "sha256": "bf2f4f21378d667b1bafa70adeb9bb8453c79b4785bd7c6121390955f49eb02a",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/scripts/route.py",
+      "sha256": "41bc43da461b094e27aaaef0124e5a5d774ee5eddafb308cc1f5f83c7ea6fb4e",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/scripts/validate.py",
+      "sha256": "460cc3925ed523dd3ffaefb52969355f882b5c1554b799496542f9898383cc7f",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/anti-sycophancy.md",
+      "sha256": "68ed1c269a667cd2e9280cf0a7acb89d2e2b59b82c610eb6f6c394af67e204ba",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/interactive-discussion.md",
+      "sha256": "6860eeb90ba65c6382e613b427316c754d109fa3a5b8fa51f290bfe8ec839d17",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/context-management.md",
+      "sha256": "b095e9db7facc8751ef29a4624edc025075c47a8cd96c9e97eff5aa65a2e0011",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/evidence-standards.md",
+      "sha256": "29e2a0e7d442aa347fada097a5bcf2922be589dff577d45a6c4387ba96d5f53e",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/worklog.md",
+      "sha256": "96316db20653f2bc4a242eddda60c573cadc357c63ca8e1a8e9e67c530e9904f",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/model-routing.md",
+      "sha256": "320b94c650053f54ebf83479ef48b476c5c280ae21470a49d32ea8549b4f640a",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/coordinator-mandate.md",
+      "sha256": "bbbc5afd10ebf1b78c36d49cc69413da5184383ac07f3588bc7a54bbdeb5ff7c",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/rules/pragmatism.md",
+      "sha256": "fac176f761030f35f1dcbe20889d4a861e0429dc67791adb02df4378dbb9bded",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/multi-dimensional-analysis/SKILL.md",
+      "sha256": "c0595730a081d887ecc3b23f36cd46f26f0fb62c3a4ee822d37d00fdc1601606",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/failure-mode-analysis/SKILL.md",
+      "sha256": "e29ad7f46a0e1180aa0f0bb80ca29374a790bd77b00ab54e8b62158d0d1f046d",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/source-registry-management/SKILL.md",
+      "sha256": "44c07fa4e26a6bdd4bd9fcc6be6316c4ebb001c11d2c84f745c73225610e312d",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/adversarial-debate/SKILL.md",
+      "sha256": "02fa96235f3d742a26ec72672b5acd820bbcf515714e53b36b545815b0f02ddf",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/technology-comparison/SKILL.md",
+      "sha256": "b49392f413988e825d189df026ae5648f53ee21d352ffeea72e7e04896c2f5c6",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/reasoning-methodology/SKILL.md",
+      "sha256": "80802cc3f71bae446fc40241c47ba99dbabdc5d0e2772f6d04838e6e2bb8ccfc",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/ux-flow-design/SKILL.md",
+      "sha256": "404163b1af8d7ba6a3178128cf0a54fc3e851949959c08f6dec4158e14476fc5",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/skills/adr-c4-authoring/SKILL.md",
+      "sha256": "e914be60c273dd3d5efc837d1a93cbfb123662cd22264746588bbe58d73c2cbc",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/scripts/__pycache__/route.cpython-313.pyc",
+      "sha256": "bcbcb0e9b5eea710745866a72ee6a4dd09bbc911c750c1fcb1595888a3b84d29",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".codex/t-team/tests/__pycache__/test_runtime.cpython-313.pyc",
+      "sha256": "75854b34b44779a4abc7a68b656a37615767772c6ac4ee4f9098f06824119e86",
+      "state": "retained-unchanged"
+    },
+    {
+      "path": ".agents/skills/boss/SKILL.md",
+      "sha256": "ee2abbb9ce3ca4d91e618fb277921b4818177006bdf60a7a4b8251467ec0abb5",
+      "state": "retained-unchanged"
+    }
+  ],
+  "lossy_fields": [
+    "Codex model/router/fork options do not apply to Claude or Grok.",
+    "Claude model/effort/tool/skill frontmatter is not a Grok runtime setting.",
+    "Grok cannot spawn nested helpers; root executes returned independent requests.",
+    "Compatibility-discovered Solution Coordinator remains non-dispatchable."
+  ],
+  "generation_stamp": "Generated by A-Team on 2026-10-22 — T-Team Codex v3.0 shared authority; native runtime compatibility.",
+  "role_identities": [
+    {
+      "canonical_role_id": "solution-coordinator",
+      "canonical_source": ".codex/t-team/agents/solution-coordinator.md",
+      "codex_name": "solution-coordinator",
+      "codex_source": ".codex/agents/solution-coordinator.toml",
+      "claude_name": "Solution Coordinator",
+      "claude_source": ".claude/agents/solution-coordinator.md",
+      "grok_name": null,
+      "grok_source": null,
+      "dispatchable_child": false
+    },
+    {
+      "canonical_role_id": "requirements-analyst",
+      "canonical_source": ".codex/t-team/agents/requirements-analyst.md",
+      "codex_name": "requirements-analyst",
+      "codex_source": ".codex/agents/requirements-analyst.toml",
+      "claude_name": "Requirements Analyst",
+      "claude_source": ".claude/agents/discovery/requirements-analyst.md",
+      "grok_name": "requirements-analyst",
+      "grok_source": ".grok/agents/requirements-analyst.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "solution-analyst",
+      "canonical_source": ".codex/t-team/agents/solution-analyst.md",
+      "codex_name": "solution-analyst",
+      "codex_source": ".codex/agents/solution-analyst.toml",
+      "claude_name": "Solution Analyst",
+      "claude_source": ".claude/agents/analysis/solution-analyst.md",
+      "grok_name": "solution-analyst",
+      "grok_source": ".grok/agents/solution-analyst.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "solution-advocate",
+      "canonical_source": ".codex/t-team/agents/solution-advocate.md",
+      "codex_name": "solution-advocate",
+      "codex_source": ".codex/agents/solution-advocate.toml",
+      "claude_name": "Solution Advocate",
+      "claude_source": ".claude/agents/analysis/solution-advocate.md",
+      "grok_name": "solution-advocate",
+      "grok_source": ".grok/agents/solution-advocate.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "solution-skeptic",
+      "canonical_source": ".codex/t-team/agents/solution-skeptic.md",
+      "codex_name": "solution-skeptic",
+      "codex_source": ".codex/agents/solution-skeptic.toml",
+      "claude_name": "Solution Skeptic",
+      "claude_source": ".claude/agents/analysis/solution-skeptic.md",
+      "grok_name": "solution-skeptic",
+      "grok_source": ".grok/agents/solution-skeptic.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "ux-designer",
+      "canonical_source": ".codex/t-team/agents/ux-designer.md",
+      "codex_name": "ux-designer",
+      "codex_source": ".codex/agents/ux-designer.toml",
+      "claude_name": "UX Designer",
+      "claude_source": ".claude/agents/design/ux-designer.md",
+      "grok_name": "ux-designer",
+      "grok_source": ".grok/agents/ux-designer.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "spec-writer",
+      "canonical_source": ".codex/t-team/agents/spec-writer.md",
+      "codex_name": "spec-writer",
+      "codex_source": ".codex/agents/spec-writer.toml",
+      "claude_name": "Spec Writer",
+      "claude_source": ".claude/agents/generation/spec-writer.md",
+      "grok_name": "spec-writer",
+      "grok_source": ".grok/agents/spec-writer.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "spec-reviewer",
+      "canonical_source": ".codex/t-team/agents/spec-reviewer.md",
+      "codex_name": "spec-reviewer",
+      "codex_source": ".codex/agents/spec-reviewer.toml",
+      "claude_name": "Spec Reviewer",
+      "claude_source": ".claude/agents/review/spec-reviewer.md",
+      "grok_name": "spec-reviewer",
+      "grok_source": ".grok/agents/spec-reviewer.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "code-reviewer",
+      "canonical_source": ".codex/t-team/agents/code-reviewer.md",
+      "codex_name": "code-reviewer",
+      "codex_source": ".codex/agents/code-reviewer.toml",
+      "claude_name": "Code Reviewer",
+      "claude_source": ".claude/agents/review/code-reviewer.md",
+      "grok_name": "code-reviewer",
+      "grok_source": ".grok/agents/code-reviewer.md",
+      "dispatchable_child": true
+    },
+    {
+      "canonical_role_id": "process-reviewer",
+      "canonical_source": ".codex/t-team/agents/process-reviewer.md",
+      "codex_name": "process-reviewer",
+      "codex_source": ".codex/agents/process-reviewer.toml",
+      "claude_name": "Process Reviewer",
+      "claude_source": ".claude/agents/review/process-reviewer.md",
+      "grok_name": "process-reviewer",
+      "grok_source": ".grok/agents/process-reviewer.md",
+      "dispatchable_child": true
+    }
+  ]
+}

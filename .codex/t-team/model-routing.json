@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-09-24",
+  "verified_cli": "0.156.1",
+  "sources": [
+    "https://developers.openai.com/api/docs/guides/latest-model",
+    "https://developers.openai.com/codex/multi-agent",
+    "https://learn.chatgpt.com/docs/config-file/config-reference"
+  ],
+  "coordinator_role": "solution-coordinator",
+  "max_attempts": 3,
+  "aliases": {
+    "astra": "gpt-6-astra",
+    "sol": "gpt-6-sol",
+    "luna": "gpt-6-luna",
+    "fable": null
+  },
+  "unresolved_models": {
+    "fable": "No verified Codex model ID in the inspected runtime or model catalog. Add an exact catalog ID and validated capability/tier entry before routing."
+  },
+  "models": {
+    "gpt-6-astra": {
+      "tier": "frontier",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    "gpt-6-sol": {
+      "tier": "standard",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    "gpt-6-luna": {
+      "tier": "light",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "gpt-5.6-sol": {
+      "tier": "standard",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "usage": "Availability fallback verified in Codex CLI catalog; prefer GPT-6 Sol when offered."
+    },
+    "gpt-5.6-luna": {
+      "tier": "light",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usage": "Availability fallback verified in Codex CLI catalog; use only if the active runtime offers it."
+    }
+  },
+  "tiers": {
+    "frontier": [
+      "gpt-6-astra"
+    ],
+    "standard": [
+      "gpt-6-sol",
+      "gpt-5.6-sol"
+    ],
+    "light": [
+      "gpt-6-luna",
+      "gpt-5.6-luna"
+    ]
+  },
+  "roles": {
+    "solution-coordinator": {
+      "tier": "frontier",
+      "effort": "high",
+      "task_kind": "coordination"
+    },
+    "requirements-analyst": {
+      "tier": "standard",
+      "effort": "medium",
+      "task_kind": "analysis"
+    },
+    "solution-analyst": {
+      "tier": "standard",
+      "effort": "high",
+      "task_kind": "analysis"
+    },
+    "solution-advocate": {
+      "tier": "standard",
+      "effort": "high",
+      "task_kind": "analysis"
+    },
+    "solution-skeptic": {
+      "tier": "frontier",
+      "effort": "high",
+      "task_kind": "review"
+    },
+    "ux-designer": {
+      "tier": "standard",
+      "effort": "medium",
+      "task_kind": "writing"
+    },
+    "spec-writer": {
+      "tier": "standard",
+      "effort": "medium",
+      "task_kind": "writing"
+    },
+    "spec-reviewer": {
+      "tier": "standard",
+      "effort": "high",
+      "task_kind": "review"
+    },
+    "code-reviewer": {
+      "tier": "standard",
+      "effort": "high",
+      "task_kind": "review"
+    },
+    "process-reviewer": {
+      "tier": "light",
+      "effort": "low",
+      "task_kind": "mechanical"
+    }
+  },
+  "budgets": {
+    "light": {
+      "task_packet_target_tokens": 1000,
+      "return_summary_target_tokens": 350
+    },
+    "standard": {
+      "task_packet_target_tokens": 1800,
+      "return_summary_target_tokens": 600
+    },
+    "frontier": {
+      "task_packet_target_tokens": 2600,
+      "return_summary_target_tokens": 900
+    }
+  }
+}

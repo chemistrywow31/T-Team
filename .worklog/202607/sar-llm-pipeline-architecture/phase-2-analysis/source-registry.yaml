@@ -1,0 +1,196 @@
+# Source Registry — sar-llm-pipeline-architecture
+# Level 2-3 consultation(精簡登錄;living doc 以存取日計齡並註記)
+# Consultation date: 2026-07-25
+
+sources:
+  - source_id: SRC-001
+    url: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+    author: "ggml-org / llama.cpp maintainers"
+    publication: "GitHub (official repo docs)"
+    date: 2026-07-25   # living doc @ master,以存取日計
+    field_classification: rapid_change
+    age_at_access: 0
+    credibility_score: 4.6
+    key_claims:
+      - "llama-server 原生 --api-key bearer token 驗證"
+      - "-np/--parallel N 平行 slot;總 context 由 slot 均分;continuous batching"
+      - "OpenAI 相容 /v1/models、/v1/chat/completions、/health"
+      - "response_format json_schema 與 GBNF grammar constrained decoding"
+    unverified_flags: []
+
+  - source_id: SRC-002
+    url: https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal/gemma3.md
+    author: "ggml-org / llama.cpp maintainers"
+    publication: "GitHub (official repo docs)"
+    date: 2026-07-25   # living doc @ master;vision 功能合併於 2025-05
+    field_classification: rapid_change
+    age_at_access: 0
+    credibility_score: 4.3
+    key_claims:
+      - "Gemma 3 4B/12B/27B 支援 vision(mmproj);1B/270M 文字-only"
+      - "ggml-org 提供預量化 GGUF + mmproj(Q4_K_M 預設)"
+    unverified_flags:
+      - "Gemma 3n(非 Gemma 3)在 llama.cpp 的 vision/audio 支援狀態未逐版查證 — 先當文字-only,於實際 build 驗證"
+
+  - source_id: SRC-003
+    url: https://deepwiki.com/ggml-org/llama.cpp/6.3-router-mode-and-model-management
+    author: "DeepWiki(索引官方 repo)+ 多篇 2026 教學交叉"
+    publication: "DeepWiki / Medium / glukhov.org"
+    date: 2026-05-22
+    field_classification: rapid_change
+    age_at_access: 64
+    credibility_score: 4.0
+    key_claims:
+      - "llama-server Router Mode:--models-dir / --models-autoload / --models-preset / --models-max"
+      - "多模型單端點、依請求 model 名路由、LRU 換載、子行程隔離"
+    unverified_flags:
+      - "Router Mode 與 --api-key 併用行為未逐項查證 — 部署時驗證"
+
+  - source_id: SRC-004
+    url: https://github.com/mostlygeek/llama-swap
+    author: "mostlygeek"
+    publication: "GitHub"
+    date: 2026-04-01   # v201 釋出時點
+    field_classification: rapid_change
+    age_at_access: 115
+    credibility_score: 3.8
+    key_claims:
+      - "Go 單 binary proxy,多 llama-server instance 依 model 名熱切換,閒置自動關閉"
+    unverified_flags: []
+
+  - source_id: SRC-005
+    url: https://github.com/pyinstaller/pyinstaller/issues/6754
+    author: "PyInstaller maintainers + Microsoft Q&A + pythonguis"
+    publication: "GitHub / learn.microsoft.com / pythonguis.com"
+    date: 2025-10-01   # 議題持續有效,多源 2024-2026 交叉
+    field_classification: evolving
+    age_at_access: 297
+    credibility_score: 4.0
+    key_claims:
+      - "PyInstaller onefile 未簽章 exe 被 Defender/AV 誤判為普遍已知問題"
+      - "緩解:程式碼簽章、--onedir、送樣 Microsoft、自編 bootloader"
+    unverified_flags: []
+
+  - source_id: SRC-006
+    url: internal
+    author: "使用者(SAR 專案筆記彙整)"
+    publication: internal
+    date: 2026-07-25
+    field_classification: stable
+    age_at_access: 0
+    credibility_score: 4.0
+    key_claims:
+      - "SAR 成效定義:比人工抓得多、嚇阻效果、人機誤判治理;不要求 100%"
+      - "現有資料僅 case ID + 綜合評述;raw data 為理想需求未取得"
+      - "模型:Gemma 3n E4B 現用;規劃升級 Gemma 3 12B + mmproj"
+
+  - source_id: SRC-007
+    url: internal   # memory/company-email-txt-channel.md
+    author: "使用者環境事實(2026-07-24 session 記錄)"
+    publication: internal
+    date: 2026-07-24
+    field_classification: stable
+    age_at_access: 1
+    credibility_score: 4.0
+    key_claims:
+      - "程式碼進公司唯一通道:.txt → zip → Gmail 25MB 分卷"
+      - "依賴經內部 Nexus;公司端已確認有 Python 可跑腳本"
+      - "Go toolchain 於公司內可用性:未確認"
+
+  - source_id: SRC-008
+    url: https://ai.google.dev/gemma/docs
+    author: "Google DeepMind"
+    publication: "Google AI for Developers"
+    date: 2025-06-26   # Gemma 3n 正式版文件時點
+    field_classification: rapid_change
+    age_at_access: 394
+    credibility_score: 4.2
+    key_claims:
+      - "Gemma 3n E4B:MatFormer,有效參數約 4B,context 32K"
+      - "Gemma 3 12B:context 128K,支援 vision"
+    unverified_flags:
+      - "[UNVERIFIED — 未實測] VRAM 佔用估計(e4b Q4 約 4-5GB;12B Q4+mmproj 建議 ≥12GB)為推估,需 preflight 實測"
+    exception: foundational   # 僅引模型規格(架構/ctx),非 benchmark/pricing/trend
+
+  # --- Round 2 追加(2026-07-25):Gemma 4 查證,修正 SRC-002/008 的世代過期問題 ---
+
+  - source_id: SRC-009
+    url: https://ai.google.dev/gemma/docs/releases
+    author: "Google DeepMind"
+    publication: "Google AI for Developers(官方 release log)"
+    date: 2026-06-03   # 最新條目:12B Unified 釋出
+    field_classification: rapid_change
+    age_at_access: 52
+    credibility_score: 4.7
+    key_claims:
+      - "Gemma 4 於 2026-03-31 發布 E2B/E4B/31B/26B-A4B;2026-04-16 MTP 變體;2026-06-03 12B Unified"
+      - "text + image + audio 輸入;最高 256K context"
+    unverified_flags: []
+
+  - source_id: SRC-010
+    url: https://unsloth.ai/docs/models/gemma-4
+    author: "Unsloth"
+    publication: "Unsloth Documentation"
+    date: 2026-06-15   # 12B Unified 涵蓋後之文件版
+    field_classification: rapid_change
+    age_at_access: 40
+    credibility_score: 4.0
+    key_claims:
+      - "E4B:128K ctx,text+image+audio;12B Unified:256K ctx,text+image+audio;26B-A4B/31B:text+image;audio 上限 30 秒"
+      - "12B Unified VRAM:4-bit 7-8GB / 8-bit 13-14GB / BF16 25GB"
+      - "量化建議:E 系列 8-bit、12B+ 用 dynamic 4-bit"
+      - "sampling 建議:temperature 1.0 / top_p 0.95 / top_k 64"
+    unverified_flags: []
+
+  - source_id: SRC-011
+    url: https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/discussions/7
+    author: "Unsloth + HF 社群"
+    publication: "Hugging Face(model repo discussions)"
+    date: 2026-07-01
+    field_classification: rapid_change
+    age_at_access: 24
+    credibility_score: 3.6
+    key_claims:
+      - "gemma-4-12b GGUF 之 vision + audio mmproj 在 llama.cpp 驗證可用(llama-server --mmproj)"
+      - "mmproj 為 encoder-free 輕量投影:F16 約 122MB / F32 約 210MB"
+    unverified_flags:
+      - "[UNVERIFIED — community report] 『驗證可用』為社群回報,部署時以實機確認"
+
+  - source_id: SRC-012
+    url: https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/tree/main
+    author: "Unsloth"
+    publication: "Hugging Face(model repo file listing)"
+    date: 2026-07-25   # 檔案清單以存取日計
+    field_classification: rapid_change
+    age_at_access: 0
+    credibility_score: 4.2
+    key_claims:
+      - "gemma-4-12b-it-UD-Q4_K_XL.gguf = 7.37GB;mmproj-F16.gguf = 175MB"
+      - "備援量化:Q3_K_M 5.69GB / UD-Q5_K_XL 8.61GB / Q8_0 12.7GB / BF16 23.8GB"
+    unverified_flags: []
+
+  # Phase 6 spec review C-1 遺補登錄:R6 使用者確認原僅記於 phase-1 references,未登錄為來源
+  - source_id: SRC-013
+    url: internal   # phase-1-discovery/references.md §R6(使用者 round-4 回覆)
+    author: "使用者(公司環境實地確認)"
+    publication: internal
+    date: 2026-07-25
+    field_classification: stable
+    age_at_access: 0
+    credibility_score: 4.0
+    key_claims:
+      - "Nexus 同時支援 golang go get 與 python pip(使用者實地觀察)"
+      - "GPU PC 共兩台;gateway 具 reverse proxy 作用"
+      - "全流程單一模型為使用者定案;現用 Gemma 4 E4B 未掛 mmproj"
+    unverified_flags:
+      - "『看起來都有支援』為使用者觀察;Go toolchain 本體安裝未實測(O2 殘餘 gate)"
+
+# 世代註記:SRC-002 / SRC-008 保留為 Gemma 3 世代背景;涉及「使用者現用/升級目標模型」的
+# 世代性主張一律以 SRC-009 ~ SRC-011 為準(analyst cutoff 2026-01 早於 Gemma 4 發布)。
+
+recency_summary:
+  field_classification: rapid_change
+  pct_within_6_months: 82    # 9/11(+SRC-009/010/011 皆 <6mo)
+  pct_within_12_months: 100
+  warning_required: false
+  note: "living docs(官方 repo @master)以存取日計齡;若審視者不採此慣例,SRC-002 應計 2025-05(vision 合併日),屆時 6mo 比例 73% 仍達標。"

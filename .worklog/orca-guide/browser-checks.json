@@ -1,0 +1,69 @@
+{
+  "results": [
+    {
+      "name": "37 feature cards",
+      "pass": true
+    },
+    {
+      "name": "Clipboard content",
+      "pass": true
+    },
+    {
+      "name": "Supervised tab",
+      "pass": true
+    },
+    {
+      "name": "Search jumps to lesson",
+      "pass": true
+    },
+    {
+      "name": "Escape closes search",
+      "pass": true
+    },
+    {
+      "name": "No overflow 1440",
+      "pass": true
+    },
+    {
+      "name": "No overflow 1024",
+      "pass": true
+    },
+    {
+      "name": "No overflow 768",
+      "pass": true
+    },
+    {
+      "name": "No overflow 390",
+      "pass": true
+    },
+    {
+      "name": "No overflow 320",
+      "pass": true
+    },
+    {
+      "name": "Mobile menu opens",
+      "pass": true
+    },
+    {
+      "name": "Mobile menu closes",
+      "pass": true
+    },
+    {
+      "name": "Brief updates",
+      "pass": true
+    },
+    {
+      "name": "No results state",
+      "pass": true
+    },
+    {
+      "name": "Print expanded",
+      "pass": true
+    },
+    {
+      "name": "No page errors",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Orca ADE 繁體中文實戰指南：完整功能索引、多代理協作、Claude Code 與 Codex 跨供應商工作流程。">
+  <title>Orca Field Guide — 多代理協作實戰指南</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="features.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳至內容</a>
+<aside class="sidebar" id="sidebar">
+  <a href="#overview" class="brand"><span class="brand-mark">◒</span> orca<span class="brand-tag">FIELD GUIDE</span></a>
+  <div class="edition">繁體中文 · 實戰使用手冊</div>
+  <button class="search-trigger" id="open-search"><span>⌕　搜尋功能與指令</span><kbd>⌘ K</kbd></button>
+  <div class="nav-label">從這裡開始</div>
+  <nav aria-label="教學章節">
+    <a class="active" href="#overview"><span>01</span> 認識 Orca</a>
+    <a href="#quickstart"><span>02</span> 第一個工作空間</a>
+    <div class="nav-label">協作實驗室 <b>重點</b></div>
+    <a href="#collaboration"><span>03</span> 選擇協作模式</a>
+    <a href="#workshop"><span>04</span> Claude × Codex 實戰</a>
+    <a href="#builder"><span>05</span> 產生你的任務範本</a>
+    <div class="nav-label">日常工作參考</div>
+    <a href="#features"><span>06</span> 全功能導覽</a>
+    <a href="#commands"><span>07</span> CLI 指令速查</a>
+    <a href="#troubleshooting"><span>08</span> 排錯與最佳實務</a>
+    <a href="#sources"><span>09</span> 版本與資料來源</a>
+  </nav>
+  <div class="sidebar-bottom"><span class="status-dot"></span> 已核對 Orca 1.4.209<small>最後核對　2026.09.24</small><a href="https://www.onorca.dev/docs" target="_blank" rel="noopener noreferrer">開啟官方文件 ↗</a></div>
+</aside>
+<div class="site-body">
+  <header class="topbar"><button class="menu-button" id="menu-button" aria-expanded="false" aria-controls="sidebar" aria-label="開關導覽">☰</button><span>學習中心 <i>/</i> <strong>Orca 使用指南</strong></span><div><span class="top-label">從一位開發者，到一支 AI 團隊</span><button id="print-button" class="text-button">列印 / PDF ↗</button></div></header>
+  <main id="main">
+    <section class="hero" id="overview">
+      <div class="eyebrow"><span></span> THE MULTI-AGENT PLAYBOOK</div>
+      <h1>一個工作空間。<br>一整支 <em>AI 團隊。</em></h1>
+      <p class="hero-desc">讓 Claude Code 與 Codex 各司其職。<br>從平行開發、跨供應商對話，到程式碼審查與交付，<br class="desktop-break">一步步建立你在 Orca 的協作工作流。</p>
+      <div class="hero-actions"><a class="button primary" href="#workshop">開始協作實戰 <span>↗</span></a><a class="button secondary" href="#features">探索全部功能 <span>↓</span></a></div>
+      <div class="hero-meta"><span>實際 CLI 核對</span><span>可複製指令</span><span>跨供應商協作</span></div>
+      <div class="hero-art" aria-label="Orca 協調 Claude Code 與 Codex，交由人工整合驗收的概念圖">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="diagram-top"><span class="tiny-spark">✦</span> YOUR AGENT WORKSPACE <span class="dots">···</span></div>
+        <div class="orchestrator"><span class="diagram-logo">◒</span><div>Orca<span>協調任務 · 保留工作脈絡</span></div><b>COORDINATOR</b></div>
+        <div class="fork-line"></div>
+        <div class="agent-pair"><div class="agent-card claude"><span class="agent-icon">✳</span><strong>Claude Code</strong><small>功能實作</small><code>feat / user-interface</code><div class="agent-state"><i></i> 獨立任務與檔案責任</div></div><div class="agent-card codex"><span class="agent-icon">⌘</span><strong>Codex</strong><small>測試與交叉審查</small><code>test / acceptance</code><div class="agent-state"><i></i> 透過 Orca 傳遞結果</div></div></div>
+        <div class="merge-line"></div><div class="integration"><span>✓</span> 審查 → 整合 → 驗證 <small>由協調者統一收斂</small></div>
+        <div class="diagram-caption">角色可互換 · 各自使用供應商帳號</div>
+      </div>
+    </section>
+    <div class="overview-strip"><div><span>01 / ISOLATE</span><strong>把工作分開</strong><p>Worktree、終端與檔案責任</p></div><div><span>02 / COORDINATE</span><strong>把脈絡接起來</strong><p>任務、訊息與可追蹤的結果</p></div><div><span>03 / SHIP</span><strong>把成果交付出去</strong><p>Diff 審查、測試與 Git 整合</p></div></div>
+    <section id="quickstart" class="section">
+      <div class="section-head"><div><div class="eyebrow">01 — GET YOUR BEARINGS</div><h2>先跑通一個工作空間</h2></div><span class="section-badge">入門路線</span></div>
+      <p class="lead">Orca 是承載 coding agents 的開發環境。模型、登入與額度仍由各個供應商管理；Orca 負責工作空間、終端、審查與協作流程。</p>
+      <div class="quick-grid"><article><span class="step-number">1</span><h3>安裝與登入</h3><p>安裝 Orca，完成你要用的 Claude Code、Codex 登入。先確認各 agent 能在終端正常啟動，再開始協作。</p><a href="https://www.onorca.dev/docs/install" target="_blank" rel="noopener noreferrer">官方安裝說明 ↗</a></article><article><span class="step-number">2</span><h3>匯入專案</h3><p>加入 Git repo，檢查新 worktree 的 base ref 與 setup 設定。不同工作樹的套件安裝、環境檔與服務 port 需要各自安排。</p><a href="#commands">查看 repo 指令 ↓</a></article><article><span class="step-number">3</span><h3>開始一個小任務</h3><p>建立工作空間並選擇 agent。給它明確的目標、可改檔案和驗收方式；完成後打開 diff，檢查並執行測試。</p><a href="#builder">取得任務範本 ↓</a></article></div>
+      <div class="callout"><span>↳</span><div><strong>先確認你執行的是哪個 Orca</strong><p>下方範例以 macOS 的 <code>orca</code> 為例。有 <code>ORCA_CLI_COMMAND</code> 時使用其值；開發環境依 <code>ORCA_DEV_REPO_ROOT</code> 使用 <code>orca-dev</code>；Linux 非 Orca 終端使用 <code>orca-ide</code>。以該執行檔的 <code>skills get</code> 與 <code>--help</code> 為準。</p></div></div>
+      <div data-snippet="bootstrap"></div>
+      <p class="small-note">指令中的 <code>&lt;…&gt;</code> 都是待替換值。CLI 教學採 POSIX shell（zsh / bash）；PowerShell 的 JSON 引號需依 shell 調整。</p>
+    </section>
+    <section id="collaboration" class="section">
+      <div class="section-head"><div><div class="eyebrow">02 — PICK A COLLABORATION PATTERN</div><h2>先選協作方式，再開 agent</h2></div></div>
+      <p class="lead">多開幾個終端只是起點。是否需要追蹤任務與等待結果，決定你該使用哪一種流程。</p>
+      <div class="mode-tabs" role="tablist" aria-label="協作模式"><button role="tab" id="tab-parallel" aria-controls="mode-panel" aria-selected="true" data-mode="parallel">01 平行開工</button><button role="tab" id="tab-handoff" aria-controls="mode-panel" aria-selected="false" data-mode="handoff" tabindex="-1">02 完整交接</button><button role="tab" id="tab-supervised" aria-controls="mode-panel" aria-selected="false" data-mode="supervised" tabindex="-1">03 監督協作 <span>推薦實戰</span></button></div>
+      <div id="mode-panel" class="mode-panel" role="tabpanel" aria-labelledby="tab-parallel" tabindex="0"></div>
+      <div class="concept-grid"><article><code>Run</code><h3>這一輪的協作範圍</h3><p>保存共同目標與協調者信箱，本身不會排程或自動啟動 worker。</p></article><article><code>Task</code><h3>要完成的工作</h3><p>包含目標、限制、責任範圍及驗收條件，可記錄依賴。</p></article><article><code>Dispatch</code><h3>一次被授權的執行</h3><p>指向 Task 的某次嘗試。追蹤、訊息與生命週期以這次執行為準。</p></article></div>
+    </section>
+    <section id="workshop" class="section workshop">
+      <div class="section-head"><div><div class="eyebrow">03 — CROSS-PROVIDER WORKSHOP</div><h2>Claude Code × Codex<br><span>一起交付一個訂閱表單。</span></h2></div><span class="section-badge dark-badge">核心教學</span></div>
+      <p class="lead">示範專案已有前端測試環境：Claude 實作表單，Codex 依共同驗收規格撰寫測試；兩者完成後，再對整合結果做交叉審查。這是分工示例，角色可互換。</p>
+      <div class="workflow-map"><div><small>先定契約</small><strong>協調者</strong></div><span>→</span><div class="workflow-workers"><strong>✳ Claude · 元件</strong><strong>⌘ Codex · 測試</strong></div><span>→</span><div><small>串行收斂</small><strong>整合 → 審查 → 驗證</strong></div></div>
+      <div class="lesson-layout"><div class="lesson-steps" aria-label="實戰步驟"></div><article id="lesson-content" aria-live="polite"></article></div>
+      <div class="cross-note"><strong>跨供應商共享的是任務與成果</strong><p>Claude 的對話記憶不會自動變成 Codex 的上下文。把 API 契約、設計決策、檔案路徑、commit 與測試結果寫入 task spec 或可讀取的檔案，再透過 Orca 訊息傳遞。各自的帳號、模型能力與 rate limit 仍各自獨立。</p></div>
+    </section>
+    <section id="builder" class="section">
+      <div class="section-head"><div><div class="eyebrow">04 — MAKE IT YOURS</div><h2>組合你的跨供應商任務</h2></div><span class="section-badge">互動範本</span></div>
+      <p class="lead">調整分工，產生可貼給協調 agent 的任務說明。此工具只產生文字，不會啟動 agent 或執行指令。</p>
+      <div class="builder-grid"><form id="brief-form"><label for="task-goal">這次要完成什麼？</label><input id="task-goal" value="完成電子報訂閱表單與驗收測試" maxlength="240"><label for="implementation-agent">負責實作</label><select id="implementation-agent"><option value="claude">Claude Code</option><option value="codex">Codex</option></select><label for="workspace-mode">檔案協作方式</label><select id="workspace-mode"><option value="shared">同一工作空間 · 檔案責任互斥</option><option value="isolated">獨立 worktree · 由協調者整合</option></select><label for="owned-files">實作可修改的路徑</label><input id="owned-files" value="src/components/Newsletter.tsx" maxlength="240"><label for="test-files">測試可修改的路徑</label><input id="test-files" value="tests/newsletter.test.tsx" maxlength="240"><label for="acceptance">可觀察的驗收條件</label><textarea id="acceptance" rows="3" maxlength="1000">空白與無效 email 會提示；有效 email 送出後顯示 Subscribed；相關測試通過。</textarea></form><div class="brief-output"><div class="output-label"><span>COORDINATOR BRIEF</span><button class="copy-button" id="copy-brief">複製範本</button></div><pre id="brief-text"></pre></div></div>
+    </section>
+    <section id="features" class="section">
+      <div class="section-head"><div><div class="eyebrow">05 — THE COMPLETE TOOLKIT</div><h2>你的 Orca 功能地圖</h2></div><span class="feature-count" id="feature-count"></span></div>
+      <p class="lead">從工作空間到遠端執行。展開任一功能，查看操作步驟、注意事項與官方來源。</p>
+      <label class="filter-search"><span>⌕</span><input id="feature-search" type="search" placeholder="搜尋功能，例如：worktree、審查、遠端…" aria-label="搜尋功能"></label><div class="filter-chips" id="feature-filters" aria-label="功能分類"></div><div class="feature-grid" id="feature-grid"></div><p id="feature-empty" class="empty-state" hidden>找不到符合的功能，試試「終端」、「審查」或清除篩選。</p>
+    </section>
+    <section id="commands" class="section">
+      <div class="section-head"><div><div class="eyebrow">06 — KEEP IT CLOSE</div><h2>常用指令，隨手可查</h2></div></div><p class="lead">所有範例均為教學文字。先替換實際 ID 與路徑，再依你安裝版本核對。</p><div class="command-list" id="command-list"></div>
+    </section>
+    <section id="troubleshooting" class="section">
+      <div class="section-head"><div><div class="eyebrow">07 — WHEN THINGS GET STUCK</div><h2>協作不順時，從這裡查</h2></div></div><div id="faq-list" class="faq-list"></div>
+      <div class="checklist"><h3>交付前的最後一輪檢查</h3><p>勾選結果只保存在這個瀏覽器，不會更動 Orca 任務狀態。</p><div id="delivery-checks"></div><span id="check-progress" aria-live="polite"></span><button id="reset-checks" class="text-button">重設檢查清單</button></div>
+    </section>
+    <section id="sources" class="section sources"><div class="eyebrow">08 — EVIDENCE & SCOPE</div><h2>依據你手上的版本操作</h2><p>本教學於 2026 年 9 月 24 日核對 Orca ADE 1.4.209 的本機 CLI、內建 skills 與官方文件。功能地圖涵蓋已查閱的主要功能；平台、帳號及後續版本可能改變可用選項。這是一份獨立製作的繁體中文指南。</p><div class="source-links"><a href="https://www.onorca.dev/docs" target="_blank" rel="noopener noreferrer">官方文件 ↗</a><a href="https://github.com/stablyai/orca" target="_blank" rel="noopener noreferrer">官方 GitHub ↗</a><a href="sources/orca-cli.md">CLI 版本對應指南 ↗</a><a href="sources/orchestration.md">協作生命週期指南 ↗</a><a href="sources/placement-and-remote.md">工作空間與遠端 ↗</a><a href="sources/messaging-and-gates.md">訊息與決策關卡 ↗</a><a href="sources/coordinator-loop.md">DAG、模型與重用 ↗</a></div><p class="small-note">本頁的協作架構與任務範本是教學設計；未實際派出 Claude / Codex 執行示例，亦未宣稱實測效能、費用或模型優劣。網頁的複製、搜尋與範本功能可離線使用；來源連結需網路。</p></section>
+  </main><footer><a class="footer-brand" href="#overview">◒ orca <span>FIELD GUIDE</span></a><p>讓每個 agent 都有清楚的任務，也讓每份成果都有交代。</p><a href="#overview">回到頂端 ↑</a></footer>
+</div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-top"><h2 id="search-title">搜尋指南</h2><button id="close-search" class="text-button" aria-label="關閉搜尋">關閉 ×</button></div><input id="global-search" type="search" placeholder="輸入功能、指令或協作關鍵字…" aria-label="搜尋指南內容"><div id="search-results"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">請啟用 JavaScript 以使用互動教學、功能索引與搜尋。核心版本對應指南可由「資料來源」連結閱讀。</p></noscript>
+</body></html>

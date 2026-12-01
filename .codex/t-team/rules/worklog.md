@@ -1,0 +1,5 @@
+# Worklog
+
+Create `.worklog/YYYYMM/task-name/` when substantive consultation work begins. Use phase folders when phases matter, for example `phase-1-discovery/`, `phase-2-analysis/`, `phase-3-selection/`, `phase-4-ux/`, `phase-5-spec/`, and `phase-6-review/`. A compact task may use one folder. Keep `references.md`, `findings.md`, and `decisions.md` where they carry real content; avoid empty boilerplate. Link decisions through findings to references, or mark a decision as first-principles inference with its assumptions.
+
+For a full consultation, Phase 2 owns `source-registry.yaml`; high-complexity work may add `evidence-dossier.md`. Record debate trigger, arguments, resolution, and remaining uncertainty in `debate-summary.md` when debate occurs. Put ADRs in `phase-5-spec/adrs/` and C4 diagrams in `phase-5-spec/diagrams/` when a spec is requested. Workers write only their assigned artifacts. The coordinator checks source IDs, paths, decisions, and unresolved questions at transitions and integrates the final deliverable.

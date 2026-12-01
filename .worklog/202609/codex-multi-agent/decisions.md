@@ -1,0 +1,10 @@
+# Decisions
+
+1. Keep the current main thread as coordinator, defaulting to Astra/high. Do not add a nested coordinator. Use direct work for small/coupled tasks and independent subagents when their value justifies extra context. [SRC-001, SRC-004]
+2. Separate role instructions from dispatch model selection. Native role TOMLs omit model/effort; the router emits explicit choices and fresh-fork guidance. This preserves upgrades for every role. [SRC-001]
+3. Use Sol for normal specialist work, Luna for bounded checks, and Astra for complex, uncertain, or high-impact tasks. Escalate on failure with a maximum of three failed attempts. These are adjustable workload hypotheses, not empirically optimal settings. [SRC-004, LOCAL-001]
+4. Prefer the active runtime's exact model/effort catalog. Support an explicit runtime capability list and a restrictive allowlist separately. Use verified GPT-5.6 availability fallbacks when the matching CLI does not offer GPT-6 Sol/Luna. Never silently reduce required capability. [LOCAL-001, LOCAL-002]
+5. Leave Fable unresolved until its exact runtime ID and capabilities are verified; provide registry extension instructions without inventing an alias. [LOCAL-003]
+6. Keep one discoverable entry skill and load methodology/roles on demand. Delegate concise objectives, paths, write ownership, and checks; persist detailed evidence once. Soft context/summary targets are guidance, not enforced token ceilings. [SRC-001, SRC-003]
+7. Preserve ADR/C4/Tech Radar, the two evidence axes, meaningful counterargument review, and AI failure analysis. Remove blanket ROI/FTE gates, artificial concessions, compulsory reasoning traces, and repeated approval rituals for already authorized work. Retain material user choices and actual permission boundaries.
+8. Evaluate total accepted-task cost with quality, retries, latency, and actual usage when available. Do not add cached or reasoning subsets to totals that already include them; never invent savings. Maintain negative routing tests and native load checks after relevant changes.

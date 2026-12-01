@@ -1,0 +1,444 @@
+#!/usr/bin/env python3
+"""txt-ship pack — 打包端(macOS)
+
+把專案打包成「zip 內全部為真文字 .txt + manifest」的 shipment,
+供 email(Gmail)寄送;超過分卷上限時自動拆成多個各自獨立合法的 zip。
+搭配 deploy.py(Windows 端)使用。純 Python 標準庫,Python 3.8+。
+
+用法:
+    python3 pack.py <專案目錄> [選項]
+
+選項:
+    -o, --out DIR        輸出目錄(預設 <專案>/ship-out)
+    --split-size SIZE    單卷大小上限,如 15m / 8m / 500k(預設 15m)
+    --name NAME          專案名(預設取 .shipmeta.json,其次取目錄名)
+    --dry-run            只計算與檢查,不產出 zip、不遞增序號
+    --skip-unsafe        遇到 Windows 非法檔名時剔除該檔繼續(預設中止)
+    -h, --help           顯示說明
+"""
+
+import base64
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import sys
+import zipfile
+from datetime import datetime, timezone
+
+if sys.version_info < (3, 8):
+    sys.exit("[pack] 需要 Python 3.8 以上(目前是 %d.%d);本工具零第三方依賴,升級 Python 即可" % sys.version_info[:2])
+
+FORMAT_VERSION = 1
+TOOL_NAME = "txt-ship"
+MANIFEST_ARCNAME = "_ship/manifest.json.txt"
+DEFAULT_SPLIT = "15m"
+SHIPMETA = ".shipmeta.json"
+SHIPIGNORE = ".shipignore"
+
+# 內建排除:VCS、依賴、產物、快取、機密。可用 .shipignore 增補,!pattern 反向取回。
+DEFAULT_EXCLUDE_DIRS = {
+    ".git", ".hg", ".svn", ".ship", "ship-out", "node_modules",
+    "__pycache__", ".venv", "venv", ".idea", ".vscode",
+    "dist", "build", "out", ".next", ".nuxt", "coverage",
+    ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache",
+    ".worklog",
+}
+DEFAULT_EXCLUDE_FILES = [
+    ".DS_Store", "Thumbs.db", "desktop.ini",
+    "*.pyc", "*.pyo", "*.log",
+    ".env", ".env.*",  # 機密不進郵件通道(README §安全)
+    "*.exe", "*.dll", "*.so", "*.dylib",
+    SHIPMETA, SHIPIGNORE,
+]
+DEFAULT_REINCLUDE = [".env.example", ".env.sample", ".env.template"]
+
+WIN_RESERVED = {"CON", "PRN", "AUX", "NUL"} \
+    | {"COM%d" % i for i in range(1, 10)} | {"LPT%d" % i for i in range(1, 10)}
+WIN_BAD_CHARS = set('<>:"|?*')
+
+PER_ENTRY_ZIP_OVERHEAD = 76   # zip local + central header 固定開銷(不含檔名)
+SAFETY_MARGIN = 1024
+
+
+def die(msg):
+    sys.stdout.flush()  # 重導向時維持報表與錯誤的順序
+    print("[pack] 錯誤:%s" % msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def warn(msg):
+    print("[pack] 警告:%s" % msg)
+
+
+def info(msg):
+    print("[pack] %s" % msg)
+
+
+def fmt_size(n):
+    n = float(n)
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return ("%d%s" % (int(n), unit)) if unit == "B" else ("%.1f%s" % (n, unit))
+        n /= 1024.0
+
+
+def parse_size(s):
+    m = re.fullmatch(r"(\d+)([kKmMgG]?)", s.strip())
+    if not m:
+        die("無法解析大小:%s(例:15m / 500k)" % s)
+    mult = {"": 1, "k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}
+    return int(m.group(1)) * mult[m.group(2).lower()]
+
+
+def parse_args(argv):
+    class Args:
+        project = None
+        out = None
+        split = DEFAULT_SPLIT
+        name = None
+        dry_run = False
+        skip_unsafe = False
+
+    a = Args()
+    it = iter(argv)
+    for tok in it:
+        if tok in ("-h", "--help"):
+            print(__doc__)
+            sys.exit(0)
+        elif tok in ("-o", "--out"):
+            a.out = next(it, None)
+            if not a.out:
+                die("--out 需要指定目錄")
+        elif tok == "--split-size":
+            a.split = next(it, None)
+            if not a.split:
+                die("--split-size 需要指定大小")
+        elif tok == "--name":
+            a.name = next(it, None)
+            if not a.name:
+                die("--name 需要指定名稱")
+        elif tok == "--dry-run":
+            a.dry_run = True
+        elif tok == "--skip-unsafe":
+            a.skip_unsafe = True
+        elif tok.startswith("-"):
+            die("未知選項:%s(-h 看說明)" % tok)
+        elif a.project is None:
+            a.project = tok
+        else:
+            die("只能指定一個專案目錄")
+    if not a.project:
+        print(__doc__)
+        sys.exit(1)
+    return a
+
+
+class Ignore:
+    """排除規則:內建清單 + .shipignore(簡化 glob 語法,README 有定義)。"""
+
+    def __init__(self, project, abs_excludes):
+        self.dir_pats = set(DEFAULT_EXCLUDE_DIRS)
+        self.file_pats = list(DEFAULT_EXCLUDE_FILES)
+        self.path_pats = []                      # 含 / 的 pattern,對相對 posix 路徑比對
+        self.reinclude = list(DEFAULT_REINCLUDE)
+        self.abs_excludes = [os.path.abspath(p) for p in abs_excludes]
+        path = os.path.join(project, SHIPIGNORE)
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                for raw in f:
+                    line = raw.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    neg = line.startswith("!")
+                    pat = line[1:] if neg else line
+                    if neg:
+                        self.reinclude.append(pat.rstrip("/"))
+                    elif "/" in pat.rstrip("/"):
+                        self.path_pats.append(pat)
+                    elif pat.endswith("/"):
+                        self.dir_pats.add(pat[:-1])
+                    else:
+                        self.file_pats.append(pat)
+
+    def _reincluded(self, rel, base):
+        return any(fnmatch.fnmatch(base, p) or fnmatch.fnmatch(rel, p)
+                   for p in self.reinclude)
+
+    def _abs_excluded(self, full):
+        full = os.path.abspath(full)
+        return any(full == a or full.startswith(a + os.sep) for a in self.abs_excludes)
+
+    def dir_excluded(self, rel, base, full):
+        if self._abs_excluded(full):
+            return True
+        if self._reincluded(rel, base):
+            return False
+        if any(fnmatch.fnmatch(base, p) for p in self.dir_pats):
+            return True
+        for p in self.path_pats:
+            if fnmatch.fnmatch(rel, p.rstrip("/")):
+                return True
+        return False
+
+    def file_excluded(self, rel, base):
+        if self._reincluded(rel, base):
+            return False
+        if any(fnmatch.fnmatch(base, p) for p in self.file_pats):
+            return True
+        for p in self.path_pats:
+            if not p.endswith("/") and fnmatch.fnmatch(rel, p):
+                return True
+        return False
+
+
+def collect(project, ig):
+    """回傳 (相對檔案清單, 空目錄清單, 略過的 symlink 清單);路徑一律 posix 分隔。"""
+    files, empty_dirs, symlinks = [], [], []
+    for root, dirs, names in os.walk(project):
+        rel_root = os.path.relpath(root, project).replace(os.sep, "/")
+        if rel_root == ".":
+            rel_root = ""
+        kept = []
+        for d in sorted(dirs):
+            rel = rel_root + "/" + d if rel_root else d
+            full = os.path.join(root, d)
+            if os.path.islink(full):
+                symlinks.append(rel + "/")
+                continue
+            if ig.dir_excluded(rel, d, full):
+                continue
+            kept.append(d)
+        dirs[:] = kept
+        kept_files = []
+        for n in sorted(names):
+            rel = rel_root + "/" + n if rel_root else n
+            full = os.path.join(root, n)
+            if os.path.islink(full):
+                symlinks.append(rel)
+                continue
+            if ig.file_excluded(rel, n):
+                continue
+            kept_files.append(rel)
+        files.extend(kept_files)
+        if rel_root and not kept and not kept_files:
+            empty_dirs.append(rel_root)
+    return files, empty_dirs, symlinks
+
+
+def win_check(rel):
+    """回傳 None(安全)或不安全原因。macOS 合法但 Windows 會爆的檔名要在打包端就擋。"""
+    for comp in rel.split("/"):
+        stem = comp.split(".")[0].upper()
+        if stem in WIN_RESERVED:
+            return "Windows 保留裝置名(%s)" % comp
+        for c in comp:
+            if c in WIN_BAD_CHARS or ord(c) < 32:
+                return "含 Windows 非法字元(%s)" % comp
+        if comp != comp.rstrip(" ."):
+            return "以空白或點結尾(%s)" % comp
+    return None
+
+
+def is_text(data):
+    if b"\x00" in data[:8192]:
+        return False
+    try:
+        data.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False  # 非 UTF-8(如 BIG5)一律走 base64,byte-perfect 最安全
+
+
+def load_meta(project):
+    path = os.path.join(project, SHIPMETA)
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except (ValueError, OSError):
+            warn("%s 無法解析,忽略(序號將從 1 重新起算)" % SHIPMETA)
+    return {}
+
+
+def build_manifest(name, serial, entries, empty_dirs, parts, part, shipment_id, created):
+    doc = {
+        "format": FORMAT_VERSION,
+        "tool": TOOL_NAME,
+        "project": name,
+        "serial": serial,
+        "shipment_id": shipment_id,
+        "created_at": created,
+        "part": part,
+        "parts": parts,
+        "dirs": empty_dirs,
+        # 完整清單(含各檔所在卷);多卷時每一卷都帶同一份,任一卷可知全貌
+        "files": [
+            {k: e[k] for k in ("path", "stored", "size", "sha256", "enc", "part") if k in e}
+            for e in entries
+        ],
+    }
+    return json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8")
+
+
+def main(argv):
+    args = parse_args(argv)
+    project = os.path.abspath(args.project)
+    if not os.path.isdir(project):
+        die("找不到專案目錄:%s" % project)
+
+    meta = load_meta(project)
+    raw_name = args.name or meta.get("project") or os.path.basename(project.rstrip(os.sep))
+    name = re.sub(r"[^\w.-]+", "-", raw_name).strip("-") or "project"
+    serial = int(meta.get("serial", 0)) + 1
+    split = parse_size(args.split)
+    out_dir = os.path.abspath(args.out) if args.out else os.path.join(project, "ship-out")
+
+    ig = Ignore(project, [out_dir])
+    files, empty_dirs, symlinks = collect(project, ig)
+    if symlinks:
+        head = ", ".join(symlinks[:5]) + ("…" if len(symlinks) > 5 else "")
+        warn("略過 %d 個符號連結:%s" % (len(symlinks), head))
+    if not files:
+        die("排除規則套用後沒有任何可打包的檔案")
+
+    # Windows 檔名安全預檢
+    unsafe = []
+    for rel in files:
+        reason = win_check(rel)
+        if reason:
+            unsafe.append((rel, reason))
+    if unsafe:
+        for rel, reason in unsafe:
+            warn("%s → %s" % (rel, reason))
+        if args.skip_unsafe:
+            bad = {rel for rel, _ in unsafe}
+            files = [f for f in files if f not in bad]
+            warn("--skip-unsafe:已剔除上列 %d 檔" % len(bad))
+            if not files:
+                die("剔除後沒有任何可打包的檔案")
+        else:
+            die("上列檔名到 Windows 會出問題;請改名,或加 --skip-unsafe 剔除後打包")
+
+    # 讀檔、雜湊、text/base64 分流
+    entries, payloads = [], {}
+    n_text = n_bin = 0
+    total_raw = 0
+    big_bin = []
+    for rel in files:
+        with open(os.path.join(project, rel.replace("/", os.sep)), "rb") as f:
+            data = f.read()
+        total_raw += len(data)
+        sha = hashlib.sha256(data).hexdigest()
+        if is_text(data):
+            stored, payload, enc = rel + ".txt", data, "raw"
+            n_text += 1
+        else:
+            stored, payload, enc = rel + ".b64.txt", base64.encodebytes(data), "b64"
+            n_bin += 1
+            if len(data) > 2 * 1024 * 1024:
+                big_bin.append((rel, len(data), len(payload)))
+        entries.append({"path": rel, "stored": stored, "size": len(data),
+                        "sha256": sha, "enc": enc})
+        payloads[stored] = payload
+    for rel, raw_sz, b64_sz in big_bin:
+        warn("大型二進位檔 %s(%s → base64 後 %s),會吃掉分卷額度"
+             % (rel, fmt_size(raw_sz), fmt_size(b64_sz)))
+
+    # 第一趟:量測 zip,取每檔實測壓縮大小(估算對 DEFLATE 不可靠)
+    os.makedirs(out_dir, exist_ok=True)
+    measure_path = os.path.join(out_dir, ".measure.tmp.zip")
+    probe = build_manifest(name, serial, entries, empty_dirs, 1, 1, "probe", "probe")
+    with zipfile.ZipFile(measure_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        z.writestr(MANIFEST_ARCNAME, probe)
+        for e in entries:
+            z.writestr(e["stored"], payloads[e["stored"]])
+    with zipfile.ZipFile(measure_path) as z:
+        comp = {i.filename: i.compress_size for i in z.infolist()}
+    os.remove(measure_path)
+
+    manifest_cost = comp[MANIFEST_ARCNAME] + PER_ENTRY_ZIP_OVERHEAD + 2 * len(MANIFEST_ARCNAME)
+    manifest_cost = int(manifest_cost * 1.25) + 256  # 正式 manifest 多 part 欄位的緩衝
+
+    def entry_cost(e):
+        s = e["stored"]
+        return comp[s] + PER_ENTRY_ZIP_OVERHEAD + 2 * len(s.encode("utf-8"))
+
+    budget = split - manifest_cost - SAFETY_MARGIN - 22  # 22 = EOCD
+    if budget <= 0:
+        die("--split-size %s 太小(扣掉 manifest 後沒有空間)" % args.split)
+
+    oversize = [e for e in entries if entry_cost(e) > budget]
+    if oversize:
+        for e in oversize:
+            warn("%s 壓縮後 %s,超過單卷可用額度 %s"
+                 % (e["path"], fmt_size(entry_cost(e)), fmt_size(budget)))
+        die("單一檔案超過分卷上限;調大 --split-size、用 .shipignore 排除,或改走其他通道")
+
+    # 裝箱(貪婪;依路徑排序保持目錄聚集)
+    parts_alloc, cur, cur_size = [], [], 0
+    for e in entries:
+        c = entry_cost(e)
+        if cur and cur_size + c > budget:
+            parts_alloc.append(cur)
+            cur, cur_size = [], 0
+        cur.append(e)
+        cur_size += c
+    if cur:
+        parts_alloc.append(cur)
+    n_parts = len(parts_alloc)
+    for k, chunk in enumerate(parts_alloc, 1):
+        for e in chunk:
+            e["part"] = k
+
+    now = datetime.now(timezone.utc).astimezone()
+    created = now.isoformat(timespec="seconds")
+    date_tag = now.strftime("%Y%m%d")
+    shipment_id = "%s-s%03d-%s" % (name, serial, now.strftime("%Y%m%d%H%M%S"))
+
+    info("shipment %s:%d 檔(文字 %d、二進位 %d),原始 %s"
+         % (shipment_id, len(entries), n_text, n_bin, fmt_size(total_raw)))
+
+    if args.dry_run:
+        for k, chunk in enumerate(parts_alloc, 1):
+            est = sum(entry_cost(e) for e in chunk) + manifest_cost
+            info("  第 %d/%d 卷:%d 檔,約 %s" % (k, n_parts, len(chunk), fmt_size(est)))
+        info("dry-run:未產出 zip、未遞增序號")
+        return 0
+
+    outputs = []
+    for k, chunk in enumerate(parts_alloc, 1):
+        mf = build_manifest(name, serial, entries, empty_dirs, n_parts, k, shipment_id, created)
+        if n_parts == 1:
+            fn = "%s-s%03d-%s.zip" % (name, serial, date_tag)
+        else:
+            fn = "%s-s%03d-%s-p%dof%d.zip" % (name, serial, date_tag, k, n_parts)
+        path = os.path.join(out_dir, fn)
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            z.writestr(MANIFEST_ARCNAME, mf)
+            for e in chunk:
+                z.writestr(e["stored"], payloads[e["stored"]])
+        size = os.path.getsize(path)
+        if size > split:
+            warn("%s 實際 %s 超出 --split-size,請回報此情況" % (fn, fmt_size(size)))
+        outputs.append((fn, size))
+
+    meta.update({"project": name, "serial": serial})
+    with open(os.path.join(project, SHIPMETA), "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+    for fn, size in outputs:
+        info("  產出 %s(%s)" % (fn, fmt_size(size)))
+    if n_parts > 1:
+        info("請分 %d 封信寄出(每封夾一卷);主旨建議:「%s s%03d 第k/%d卷」"
+             % (n_parts, name, serial, n_parts))
+        info("公司端收齊後:python deploy.py \"%s-s%03d-*.zip\" <目標目錄>" % (name, serial))
+    else:
+        info("公司端:python deploy.py %s <目標目錄>" % outputs[0][0])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

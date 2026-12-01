@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+"""txt-ship deploy — 還原端(Windows;macOS 亦可執行,便於測試)
+
+解開 pack.py 產出的 shipment zip(單卷或多卷),驗證完整性、還原檔名,
+以差異同步方式部署到目標目錄:
+  - 目標為空 / 不存在        → 初始化(新專案)
+  - 目標已有部署紀錄(.ship) → 差異更新:新增 / 覆蓋 / 刪除 / 修復遺失
+  - manifest 之外的本地檔(.env、node_modules、資料檔)一律不碰
+
+用法:
+    python deploy.py <zip|資料夾|萬用字元>... <目標目錄> [選項]
+
+例:
+    python deploy.py myproj-s007-20260724.zip D:\\work\\myproj
+    python deploy.py "D:\\Downloads\\myproj-s008-*.zip" D:\\work\\myproj
+    python deploy.py D:\\Downloads\\ship-in D:\\work\\myproj --dry-run
+
+選項:
+    --dry-run     只顯示部署計畫,不動任何檔案
+    -y, --yes     略過確認(偵測到本地修改時仍會攔下,需 --force)
+    --force       越過序號 / 同版 / 本地修改 / 專案名不符檢查
+    --adopt       目標非空且無部署紀錄時,把 shipment 疊上去並建立紀錄
+    --no-backup   不備份將被覆蓋 / 刪除的檔案(預設備份到 .ship/backup/,保留 3 份)
+    --run-hook    部署成功後執行專案內的 ship-hook.py(若存在)
+    -h, --help    顯示說明
+
+純 Python 標準庫,Python 3.8+。
+"""
+
+import base64
+import binascii
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from datetime import datetime
+
+if sys.version_info < (3, 8):
+    sys.exit("[deploy] 需要 Python 3.8 以上(目前是 %d.%d);本工具零第三方依賴,升級 Python 即可" % sys.version_info[:2])
+
+FORMAT_VERSION = 1
+TOOL_NAME = "txt-ship"
+MANIFEST_ARCNAME = "_ship/manifest.json.txt"
+SHIP_DIR = ".ship"
+BACKUP_KEEP = 3
+
+
+def die(msg):
+    sys.stdout.flush()  # 重導向時維持報表與錯誤的順序
+    print("[deploy] 錯誤:%s" % msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def warn(msg):
+    print("[deploy] 警告:%s" % msg)
+
+
+def info(msg):
+    print("[deploy] %s" % msg)
+
+
+def wp(path):
+    """Windows 長路徑前綴(路徑 > 260 字元也能讀寫);其他平台原樣返回。"""
+    if os.name != "nt":
+        return path
+    p = os.path.abspath(path)
+    if p.startswith("\\\\?\\"):
+        return p
+    if p.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + p[2:]
+    return "\\\\?\\" + p
+
+
+def parse_args(argv):
+    class Opt:
+        dry_run = yes = force = adopt = no_backup = run_hook = False
+
+    o = Opt()
+    pos = []
+    for tok in argv:
+        if tok in ("-h", "--help"):
+            print(__doc__)
+            sys.exit(0)
+        elif tok == "--dry-run":
+            o.dry_run = True
+        elif tok in ("-y", "--yes"):
+            o.yes = True
+        elif tok == "--force":
+            o.force = True
+        elif tok == "--adopt":
+            o.adopt = True
+        elif tok == "--no-backup":
+            o.no_backup = True
+        elif tok == "--run-hook":
+            o.run_hook = True
+        elif tok.startswith("-") and not os.path.exists(tok):
+            die("未知選項:%s(-h 看說明)" % tok)
+        else:
+            pos.append(tok)
+    if len(pos) < 2:
+        print(__doc__)
+        sys.exit(1)
+    return pos[:-1], pos[-1], o
+
+
+def expand_sources(sources):
+    zips = []
+    for s in sources:
+        if os.path.isdir(s):
+            zips.extend(sorted(glob.glob(os.path.join(s, "*.zip"))))
+            continue
+        hits = sorted(glob.glob(s))
+        if not hits:
+            die("找不到:%s" % s)
+        for h in hits:
+            if os.path.isdir(h):
+                zips.extend(sorted(glob.glob(os.path.join(h, "*.zip"))))
+            else:
+                zips.append(h)
+    seen, uniq = set(), []
+    for z in zips:
+        a = os.path.abspath(z)
+        if a not in seen:
+            seen.add(a)
+            uniq.append(z)
+    if not uniq:
+        die("指定來源中沒有任何 zip")
+    return uniq
+
+
+def load_shipment(zips):
+    """讀所有 zip 的 manifest,分組並驗證卷數完整。回傳 (manifest, {part: zip路徑})。"""
+    ships, skipped = {}, []
+    for zp in zips:
+        try:
+            with zipfile.ZipFile(zp) as z:
+                try:
+                    raw = z.read(MANIFEST_ARCNAME)
+                except KeyError:
+                    skipped.append(zp)
+                    continue
+        except zipfile.BadZipFile:
+            skipped.append(zp)
+            continue
+        try:
+            m = json.loads(raw.decode("utf-8"))
+        except ValueError:
+            die("%s:manifest 不是合法 JSON(附件可能被信箱閘道改寫,請重寄)" % zp)
+        if m.get("tool") != TOOL_NAME or m.get("format") != FORMAT_VERSION:
+            die("%s:manifest 格式不符(format=%r),請確認 pack/deploy 版本一致"
+                % (zp, m.get("format")))
+        for key in ("project", "serial", "shipment_id", "files"):
+            if key not in m:
+                die("%s:manifest 缺少欄位 %s" % (zp, key))
+        sid = m["shipment_id"]
+        rec = ships.setdefault(sid, {"manifest": m, "zips": {}})
+        rec["zips"][int(m.get("part", 1))] = zp
+    if skipped:
+        warn("略過非 txt-ship 的 zip:%s"
+             % ", ".join(os.path.basename(x) for x in skipped))
+    if not ships:
+        die("指定的 zip 都不是 txt-ship shipment(zip 內須有 %s)" % MANIFEST_ARCNAME)
+    if len(ships) > 1:
+        lines = ["  %s(%d 卷)" % (sid, len(r["zips"])) for sid, r in sorted(ships.items())]
+        die("偵測到多個不同 shipment,一次只部署一批:\n%s" % "\n".join(lines))
+    sid, rec = next(iter(ships.items()))
+    m = rec["manifest"]
+    parts = int(m.get("parts", 1))
+    missing = [str(k) for k in range(1, parts + 1) if k not in rec["zips"]]
+    if missing:
+        die("shipment %s 共 %d 卷,缺第 %s 卷;請收齊所有卷(或請寄件端重寄缺卷)"
+            % (sid, parts, ", ".join(missing)))
+    return m, rec["zips"]
+
+
+def check_rel(p):
+    """安全相對路徑(防 zip-slip):拒絕絕對路徑、磁碟代號、.. 與空片段。"""
+    q = p.replace("\\", "/")
+    if q.startswith("/") or re.match(r"^[A-Za-z]:", q):
+        return None
+    if any(c in ("", ".", "..") for c in q.split("/")):
+        return None
+    return q
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(wp(path), "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def state_path(target):
+    return os.path.join(target, SHIP_DIR, "state.json")
+
+
+def load_state(target):
+    p = state_path(target)
+    if os.path.isfile(p):
+        try:
+            with open(wp(p), encoding="utf-8") as f:
+                return json.load(f)
+        except ValueError:
+            die("%s 損毀;確認內容後手動刪除,再以 --adopt 重建部署紀錄" % p)
+    return None
+
+
+def show(sym, label, items, limit=40):
+    if not items:
+        return
+    info("  %s %s %d 檔" % (sym, label, len(items)))
+    for p in items[:limit]:
+        info("     %s %s" % (sym, p))
+    if len(items) > limit:
+        info("     … 其餘 %d 項" % (len(items) - limit))
+
+
+def prune_backups(target):
+    root = os.path.join(target, SHIP_DIR, "backup")
+    if not os.path.isdir(root):
+        return
+    subs = sorted(d for d in os.listdir(root)
+                  if os.path.isdir(os.path.join(root, d)))
+    for d in subs[:-BACKUP_KEEP]:
+        shutil.rmtree(wp(os.path.join(root, d)), ignore_errors=True)
+
+
+def main(argv):
+    sources, target, opt = parse_args(argv)
+    zips = expand_sources(sources)
+    manifest, part_zips = load_shipment(zips)
+    project = manifest["project"]
+    serial = int(manifest["serial"])
+
+    target = os.path.abspath(target)
+    exists = os.path.isdir(target)
+    listing = os.listdir(target) if exists else []
+    state = load_state(target) if exists else None
+    old_serial = int(state.get("serial", 0)) if state else 0
+
+    if state:
+        mode = "update"
+        if state.get("project") != project and not opt.force:
+            die("目標目錄屬於專案「%s」,這包 shipment 是「%s」;確定要蓋就加 --force"
+                % (state.get("project"), project))
+        if serial < old_serial and not opt.force:
+            die("這包是 s%03d,目標已在 s%03d —— 舊包不往回蓋(--force 可越過)"
+                % (serial, old_serial))
+        if serial == old_serial and not opt.force:
+            die("s%03d 已套用過;要重套加 --force" % serial)
+    elif not exists or not listing:
+        mode = "init"
+    else:
+        if not opt.adopt:
+            die("%s 非空且沒有部署紀錄(%s)。\n"
+                "  - 新專案請指到空目錄或不存在的目錄\n"
+                "  - 要把 shipment 疊到這個既有目錄:加 --adopt"
+                "(不刪任何既有檔,同名檔會被覆蓋)" % (target, state_path(target)))
+        mode = "adopt"
+
+    # 路徑安全檢查
+    files = manifest["files"]
+    for e in files:
+        q = check_rel(e.get("path", ""))
+        qs = check_rel(e.get("stored", ""))
+        if q is None or qs is None:
+            die("manifest 內有不安全路徑:%r(拒絕部署)" % e.get("path"))
+        e["path"] = q
+    dirs = [d for d in manifest.get("dirs", []) if check_rel(d)]
+
+    # 差異計畫
+    new = {e["path"]: e for e in files}
+    old_files = dict(state.get("files", {})) if state else {}
+    added = sorted(p for p in new if p not in old_files)
+    deleted = sorted(p for p in old_files if p not in new)
+    changed = sorted(p for p in new
+                     if p in old_files and new[p]["sha256"] != old_files[p])
+    unchanged = sorted(p for p in new
+                       if p in old_files and new[p]["sha256"] == old_files[p])
+
+    # 本地修改偵測(update):現況 != 上次部署 且 != 這包的新內容
+    local_mod = []
+    for p in changed + deleted:
+        f = os.path.join(target, p)
+        if not os.path.isfile(wp(f)):
+            continue
+        cur = sha256_file(f)
+        if cur == old_files[p]:
+            continue
+        if p in new and cur == new[p]["sha256"]:
+            continue  # 已是新版(上次執行中斷後重跑的補完場景)
+        local_mod.append(p)
+
+    # unchanged 檔驗現況:遺失 → 修復;被本地改過 → 保留不動(這包沒更新它)
+    repair, local_kept = [], []
+    if mode == "update":
+        for p in unchanged:
+            f = os.path.join(target, p)
+            if not os.path.isfile(wp(f)):
+                repair.append(p)
+            elif sha256_file(f) != new[p]["sha256"]:
+                local_kept.append(p)
+
+    overwrite_existing = []
+    if mode in ("init", "adopt"):
+        overwrite_existing = sorted(
+            p for p in new if os.path.isfile(wp(os.path.join(target, p))))
+
+    to_write = added + changed + repair
+
+    # 讀 zip + base64 解碼 + SHA-256 驗證(只處理要寫入的檔)
+    zf_cache, blobs, corrupt = {}, {}, []
+    try:
+        for p in to_write:
+            e = new[p]
+            zp = part_zips[int(e.get("part", 1))]
+            if zp not in zf_cache:
+                zf_cache[zp] = zipfile.ZipFile(zp)
+            try:
+                raw = zf_cache[zp].read(e["stored"])
+            except KeyError:
+                corrupt.append((p, "zip 內找不到對應項", zp))
+                continue
+            if e.get("enc") == "b64":
+                try:
+                    data = base64.b64decode(raw)
+                except (binascii.Error, ValueError):
+                    corrupt.append((p, "base64 解碼失敗", zp))
+                    continue
+            else:
+                data = raw
+            if hashlib.sha256(data).hexdigest() != e["sha256"]:
+                corrupt.append((p, "SHA-256 不符", zp))
+                continue
+            blobs[p] = data
+        if corrupt:
+            for p, reason, zp in corrupt:
+                warn("%s → %s(來源 %s)" % (p, reason, os.path.basename(zp)))
+            die("內容驗證失敗 —— 附件可能被信箱閘道改寫或下載不完整;請重寄 / 重下載上列卷後重試")
+
+        # 計畫呈現
+        mode_label = {"init": "初始化(新專案)", "update": "差異更新",
+                      "adopt": "接管既有目錄"}[mode]
+        info("shipment %s(s%03d,%d 檔)→ %s" % (manifest["shipment_id"], serial, len(files), target))
+        info("模式:%s" % mode_label)
+        info("  + 新增 %d   ~ 更新 %d   - 刪除 %d   = 未變 %d%s"
+             % (len(added), len(changed), len(deleted), len(unchanged),
+                ("   ↻ 修復遺失 %d" % len(repair)) if repair else ""))
+        if mode == "update":
+            show("+", "新增", added)
+            show("~", "更新", changed)
+            show("-", "刪除", deleted)
+            show("↻", "修復", repair)
+        if overwrite_existing:
+            warn("以下 %d 個既有檔將被 shipment 覆蓋:" % len(overwrite_existing))
+            show("~", "覆蓋", overwrite_existing)
+        if local_kept:
+            info("本地修改保留(這包未更新這些檔,不動):%s"
+                 % ", ".join(local_kept[:10]) + ("…" if len(local_kept) > 10 else ""))
+        if local_mod:
+            warn("偵測到本地修改,套用將覆蓋 / 刪除公司端的改動:")
+            for p in local_mod:
+                warn("  %s" % p)
+
+        if opt.dry_run:
+            info("dry-run:未寫入任何檔案")
+            return 0
+
+        # 確認
+        needs_any = bool(to_write or deleted or mode in ("init", "adopt"))
+        if local_mod and not opt.force:
+            if not sys.stdin.isatty():
+                die("偵測到本地修改(上列);非互動環境需 --force 才會覆蓋")
+            ans = input("[deploy] 上列本地修改將被覆蓋/刪除,輸入 y 繼續:").strip().lower()
+            if ans not in ("y", "yes"):
+                die("已取消")
+        elif needs_any and not opt.yes and not opt.force:
+            if not sys.stdin.isatty():
+                die("非互動環境請加 -y(或先 --dry-run 檢視計畫)")
+            ans = input("[deploy] 套用以上計畫?[y/N] ").strip().lower()
+            if ans not in ("y", "yes"):
+                die("已取消")
+
+        # 備份將被覆蓋 / 刪除的檔案
+        to_backup = sorted(set(changed + deleted + overwrite_existing))
+        if not opt.no_backup and to_backup:
+            ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+            tag = ("s%03d-%s" % (old_serial, ts)) if state else ("pre-%s-%s" % (mode, ts))
+            bdir = os.path.join(target, SHIP_DIR, "backup", tag)
+            n = 0
+            for p in to_backup:
+                src = os.path.join(target, p)
+                if os.path.isfile(wp(src)):
+                    dst = os.path.join(bdir, p)
+                    os.makedirs(wp(os.path.dirname(dst)), exist_ok=True)
+                    shutil.copy2(wp(src), wp(dst))
+                    n += 1
+            if n:
+                info("備份 %d 檔 → %s" % (n, os.path.join(SHIP_DIR, "backup", tag)))
+            prune_backups(target)
+
+        # 套用:先寫 stage 再原子替換;鎖檔收集後報告(重跑同指令可補完)
+        stage = os.path.join(target, SHIP_DIR, "stage")
+        os.makedirs(wp(stage), exist_ok=True)
+        locked = []
+        seq = 0
+        for p in to_write:
+            sfile = os.path.join(stage, "%d.bin" % seq)
+            seq += 1
+            with open(wp(sfile), "wb") as f:
+                f.write(blobs[p])
+            dst = os.path.join(target, p)
+            os.makedirs(wp(os.path.dirname(dst)), exist_ok=True)
+            try:
+                os.replace(wp(sfile), wp(dst))
+            except PermissionError:
+                locked.append(p)
+        removed = 0
+        for p in deleted:
+            f = os.path.join(target, p)
+            try:
+                if os.path.isfile(wp(f)):
+                    os.remove(wp(f))
+                    removed += 1
+            except PermissionError:
+                locked.append(p)
+        # 清掉因刪除而空掉的目錄(由深到淺,只刪真的空了的)
+        for p in deleted:
+            d = os.path.dirname(p)
+            while d:
+                full = os.path.join(target, d)
+                try:
+                    if os.path.isdir(wp(full)) and not os.listdir(wp(full)):
+                        os.rmdir(wp(full))
+                    else:
+                        break
+                except OSError:
+                    break
+                d = os.path.dirname(d)
+        for d in dirs:
+            os.makedirs(wp(os.path.join(target, d)), exist_ok=True)
+        shutil.rmtree(wp(stage), ignore_errors=True)
+    finally:
+        for zf in zf_cache.values():
+            zf.close()
+
+    if locked:
+        for p in locked:
+            warn("檔案被占用,無法寫入 / 刪除:%s" % p)
+        die("部分檔案被占用(程式還在跑?)。關閉後重新執行同一條指令即可補完(操作可重入,已套用的檔不受影響)")
+
+    # 寫部署紀錄
+    st = {"format": 1, "project": project, "serial": serial,
+          "shipment_id": manifest["shipment_id"],
+          "applied_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+          "files": {p: new[p]["sha256"] for p in new}}
+    sp = state_path(target)
+    os.makedirs(wp(os.path.dirname(sp)), exist_ok=True)
+    tmp = sp + ".tmp"
+    with open(wp(tmp), "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False, indent=1)
+    os.replace(wp(tmp), wp(sp))
+
+    info("完成:+%d ~%d -%d%s(現在是 s%03d)"
+         % (len(added), len(changed), removed,
+            (" ↻%d" % len(repair)) if repair else "", serial))
+
+    # 下一步提示(只提示,不代跑 —— 公司端環境自行掌控)
+    hints = []
+    if os.path.isfile(wp(os.path.join(target, "go.mod"))):
+        hints.append("go build ./...")
+    if os.path.isfile(wp(os.path.join(target, "package.json"))):
+        hints.append("npm install(走公司 Nexus)")
+    if os.path.isfile(wp(os.path.join(target, "requirements.txt"))):
+        hints.append("pip install -r requirements.txt")
+    elif os.path.isfile(wp(os.path.join(target, "pyproject.toml"))):
+        hints.append("pip install -e .(或依專案慣例)")
+    if os.path.isdir(wp(os.path.join(target, "ship-deps"))):
+        hints.append("偵測到 ship-deps/(Nexus 缺的套件),安裝方式見 README「逃生艙」")
+    if hints:
+        info("下一步建議:")
+        for h in hints:
+            info("  · %s" % h)
+
+    hook = os.path.join(target, "ship-hook.py")
+    if opt.run_hook and os.path.isfile(wp(hook)):
+        info("執行 ship-hook.py …")
+        r = subprocess.run([sys.executable, "ship-hook.py"], cwd=target)
+        info("hook 結束(exit %d)" % r.returncode)
+        return r.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,10 @@
+# Codex 0.156.1 verified baseline. Project config requires a trusted workspace.
+# CLI/app model overrides still take precedence; this does not switch a live chat.
+model = "gpt-6-astra"
+model_reasoning_effort = "high"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+default_subagent_model = "gpt-6-sol"
+default_subagent_reasoning_effort = "medium"

@@ -1,0 +1,11 @@
+{
+  "id": "4e916b71-28af-4144-bb47-b83fe6ae1d06",
+  "ok": true,
+  "result": {
+    "result": "[{\"name\":\"37 feature cards\",\"pass\":true},{\"name\":\"No horizontal overflow\",\"pass\":true},{\"name\":\"Mode changes\",\"pass\":true},{\"name\":\"Lesson switches\",\"pass\":true},{\"name\":\"Brief roles & workspace\",\"pass\":true},{\"name\":\"Brief input stays text\",\"pass\":true},{\"name\":\"Empty filter\",\"pass\":true},{\"name\":\"Category filter\",\"pass\":true},{\"name\":\"Global search\",\"pass\":true},{\"name\":\"Search reveals filtered feature\",\"pass\":true},{\"name\":\"Mobile menu\",\"pass\":true},{\"name\":\"Mobile nav closes\",\"pass\":true},{\"name\":\"Checklist persistence\",\"pass\":true},{\"name\":\"Print all lessons & cards\",\"pass\":true},{\"name\":\"Print restore\",\"pass\":true},{\"name\":\"No duplicate IDs\",\"pass\":true},{\"name\":\"Internal links resolve\",\"pass\":true}]",
+    "origin": "http://127.0.0.1:4173/"
+  },
+  "_meta": {
+    "runtimeId": "fce6bd71-3c80-46ea-bdc6-a77c0b1b64b8"
+  }
+}
